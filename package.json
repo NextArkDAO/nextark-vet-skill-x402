@@ -1,0 +1,10 @@
+{
+  "name": "nextark-vet-skill-x402",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/vetter.test.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

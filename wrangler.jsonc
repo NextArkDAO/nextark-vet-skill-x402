@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vet-skill",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-22",
+  "vars": {
+    "PAY_TO": "0x6e1f4e21f9d4aedc73551135b07d544cd365ffab",
+    "X402_NETWORK": "eip155:8453",
+    "X402_ASSET": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "X402_AMOUNT_ATOMIC": "50000",
+    "FACILITATOR_URL": "https://facilitator.payai.network"
+  }
+}
