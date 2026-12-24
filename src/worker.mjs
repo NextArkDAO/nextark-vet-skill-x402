@@ -10,8 +10,17 @@
  */
 
 import { vetSkillFiles } from "./vetter.mjs";
+import {
+  BASE_EAS_CONTRACT,
+  BASE_SCHEMA_REGISTRY,
+  WITNESS_BASENAME,
+  WITNESS_EAS_SCHEMA,
+  buildWitnessAttestationPayload,
+} from "./eas.mjs";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
+const VERDICT_BASENAME = "theverdict.base.eth";
+const ROOT_PASSPORT_BASENAME = "nextark.base.eth";
 const DEFAULT_PAY_TO = "0x6e1f4e21f9d4aedc73551135b07d544cd365ffab";
 const DEFAULT_NETWORK = "eip155:8453";
 const DEFAULT_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"; // Base USDC
@@ -205,6 +214,18 @@ export async function handleRequest(request, env = {}, fetcher = fetch) {
       seller: "NextArk DAO",
       icon: "https://nextarkdao.com/favicon.ico",
       endpoint: `${url.origin}/api/vet-skill`,
+      identity: {
+        basename: VERDICT_BASENAME,
+        witness: WITNESS_BASENAME,
+        root_passport: ROOT_PASSPORT_BASENAME,
+      },
+      attestation: {
+        witness_name: WITNESS_BASENAME,
+        network,
+        eas_contract: BASE_EAS_CONTRACT,
+        schema_registry: BASE_SCHEMA_REGISTRY,
+        schema: WITNESS_EAS_SCHEMA,
+      },
       payment: {
         version: "x402.v2",
         scheme: "exact",
@@ -275,7 +296,19 @@ export async function handleRequest(request, env = {}, fetcher = fetch) {
     }
 
     const report = await vetSkillFiles(skillName, files);
-    return jsonResponse(200, report, {
+    const attestation = {
+      status: "ready",
+      ...buildWitnessAttestationPayload({
+        manifest_sha256: report.manifest_sha256,
+        skill_name: skillName,
+        verdict: report.verdict,
+        exit_code: report.exit_code,
+        files_scanned: report.files_scanned,
+        scanner_version: VERSION,
+        network: env.X402_NETWORK || DEFAULT_NETWORK,
+      }),
+    };
+    return jsonResponse(200, { ...report, attestation }, {
       "PAYMENT-RESPONSE": b64EncodeJson(paid.settlement),
     });
   }
