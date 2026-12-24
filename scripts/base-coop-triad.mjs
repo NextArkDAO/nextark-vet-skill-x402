@@ -211,6 +211,8 @@ export function buildTriadSigningPacket({
   if (!ALLOWED_CHAIN_IDS.has(chainId)) {
     throw new Error(`Invalid or missing chainId: ${chainId}. Allowed: 84532 (Base Sepolia) or 8453 (Base Mainnet).`);
   }
+  encodeAddress(l2Resolver);
+  encodeAddress(owner);
 
   const network = `eip155:${chainId}`;
   const origin = workerOrigin.replace(/\/+$/, "");
@@ -324,11 +326,30 @@ export function buildTriadSigningPacket({
 // CLI entrypoint
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  let chainId = 84532;
+  let chainId = undefined;
   let outPath = null;
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--chain" && args[i + 1]) chainId = Number(args[++i]);
-    if (args[i] === "--out" && args[i + 1]) outPath = args[++i];
+    const arg = args[i];
+    if (arg === "--chain") {
+      if (i + 1 >= args.length) {
+        console.error("Error: --chain requires a value (84532 or 8453)");
+        process.exit(2);
+      }
+      chainId = Number(args[++i]);
+    } else if (arg.startsWith("--chain=")) {
+      chainId = Number(arg.slice("--chain=".length));
+    } else if (arg === "--out") {
+      if (i + 1 >= args.length) {
+        console.error("Error: --out requires a file path");
+        process.exit(2);
+      }
+      outPath = args[++i];
+    } else if (arg.startsWith("--out=")) {
+      outPath = arg.slice("--out=".length);
+    } else {
+      console.error(`Error: unknown argument ${arg}`);
+      process.exit(2);
+    }
   }
   const packet = buildTriadSigningPacket({ chainId });
   const json = JSON.stringify(packet, null, 2) + "\n";

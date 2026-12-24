@@ -69,3 +69,28 @@ test("buildTriadSigningPacket validates chainId, includes all 3 target Basenames
   assert.equal(mainnet.erc8004_root_passport.basename, "nextark.base.eth");
   assert.equal(mainnet.erc8004_root_passport.services.length >= 2, true);
 });
+
+test("buildTriadSigningPacket validates l2Resolver and owner addresses and CLI fails closed on missing or malformed --chain", async () => {
+  assert.throws(
+    () => buildTriadSigningPacket({ chainId: 8453, l2Resolver: "not-an-address" }),
+    /address/i
+  );
+  assert.throws(
+    () => buildTriadSigningPacket({ chainId: 8453, owner: "bad-owner" }),
+    /address/i
+  );
+
+  const { spawnSync } = await import("node:child_process");
+  const scriptPath = new URL("../scripts/base-coop-triad.mjs", import.meta.url).pathname;
+
+  const missingChain = spawnSync(process.execPath, [scriptPath], { encoding: "utf8" });
+  assert.notEqual(missingChain.status, 0);
+
+  const bareFlag = spawnSync(process.execPath, [scriptPath, "--chain"], { encoding: "utf8" });
+  assert.notEqual(bareFlag.status, 0);
+
+  const eqSyntax = spawnSync(process.execPath, [scriptPath, "--chain=8453"], { encoding: "utf8" });
+  assert.equal(eqSyntax.status, 0);
+  const parsed = JSON.parse(eqSyntax.stdout);
+  assert.equal(parsed.chainId, 8453);
+});

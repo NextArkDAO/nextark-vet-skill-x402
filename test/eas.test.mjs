@@ -86,3 +86,19 @@ test("buildWitnessAttestationPayload handles multi-word UTF-8 strings and reject
     /verdict/i
   );
 });
+
+test("buildWitnessAttestationPayload and decodeWitnessAttestationData reject uint64 vettedAt above MAX_SAFE_INTEGER instead of silently rounding", () => {
+  assert.throws(
+    () =>
+      buildWitnessAttestationPayload({
+        manifest_sha256: SAMPLE_HASH,
+        skill_name: "overflow-check",
+        verdict: "PASS",
+        exit_code: 0,
+        files_scanned: 1,
+        scanner_version: "0.2.0",
+        vetted_at: 18446744073709551615n,
+      }),
+    /safe integer/i
+  );
+});

@@ -97,6 +97,16 @@ function readDynamicString(bytes, offset) {
   return decoder.decode(bytes.subarray(start, start + len));
 }
 
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+function toSafeNumber(value, label) {
+  const n = BigInt(value);
+  if (n < 0n || n > MAX_SAFE_BIGINT) {
+    throw new RangeError(`${label} exceeds JS safe integer range`);
+  }
+  return Number(n);
+}
+
 export function buildWitnessAttestationPayload({
   manifest_sha256,
   skill_name,
@@ -108,6 +118,7 @@ export function buildWitnessAttestationPayload({
   network = "eip155:8453",
 }) {
   const normalizedHash = validateManifestSha256(manifest_sha256);
+  const safeVettedAt = toSafeNumber(vetted_at, "vettedAt");
   if (!ALLOWED_VERDICTS.has(verdict)) {
     throw new Error(`Invalid verdict: ${verdict}`);
   }
@@ -135,7 +146,7 @@ export function buildWitnessAttestationPayload({
     encodeUintWord(exit_code, 8),
     encodeUintWord(files_scanned, 32),
     encodeUintWord(scannerVersionOffset, 256),
-    encodeUintWord(vetted_at, 64),
+    encodeUintWord(safeVettedAt, 64),
     encSkillName,
     encVerdict,
     encScannerVersion,
@@ -155,7 +166,7 @@ export function buildWitnessAttestationPayload({
       exitCode: Number(exit_code),
       filesScanned: Number(files_scanned),
       scannerVersion: scanner_version,
-      vettedAt: Number(vetted_at),
+      vettedAt: safeVettedAt,
     },
   };
 }
@@ -171,7 +182,7 @@ export function decodeWitnessAttestationData(dataHex) {
   const exitCode = Number(readUintWord(bytes, 96));
   const filesScanned = Number(readUintWord(bytes, 128));
   const scannerVersionOffset = Number(readUintWord(bytes, 160));
-  const vettedAt = Number(readUintWord(bytes, 192));
+  const vettedAt = toSafeNumber(readUintWord(bytes, 192), "vettedAt");
 
   return {
     manifestSha256,
